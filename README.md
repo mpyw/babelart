@@ -4,8 +4,10 @@
 [![CI](https://github.com/mpyw/babelart/actions/workflows/ci.yml/badge.svg)](https://github.com/mpyw/babelart/actions/workflows/ci.yml)
 [![Codecov](https://codecov.io/gh/mpyw/babelart/graph/badge.svg)](https://codecov.io/gh/mpyw/babelart)
 [![Release](https://img.shields.io/github/v/release/mpyw/babelart)](https://github.com/mpyw/babelart/releases)
-[![npm](https://img.shields.io/npm/v/@mpyw/babelart)](https://www.npmjs.com/package/@mpyw/babelart)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+<!-- TODO(#3): restore after the first npm release
+[![npm](https://img.shields.io/npm/v/@mpyw/babelart)](https://www.npmjs.com/package/@mpyw/babelart)
+-->
 
 Find your picture in the Library of Babel.
 
@@ -15,19 +17,23 @@ Find your picture in the Library of Babel.
 
 | Tool | Platform | Command |
 | --- | --- | --- |
-| [npm](https://www.npmjs.com/package/@mpyw/babelart) | All | `npm install -g @mpyw/babelart` |
 | [mise](https://mise.jdx.dev/) | All | `mise use -g "github:mpyw/babelart"` |
 | [Homebrew](https://brew.sh/) | macOS, Linux | `brew install mpyw/tap/babelart` |
 | [Scoop](https://scoop.sh/) | Windows | `scoop bucket add mpyw https://github.com/mpyw/scoop-bucket.git` and then `scoop install babelart` |
 | Go | All | `go install github.com/mpyw/babelart/cmd/babelart@latest` |
+<!-- TODO(#3): restore after the first npm release
+| [npm](https://www.npmjs.com/package/@mpyw/babelart) | All | `npm install -g @mpyw/babelart` |
+-->
 
 Prebuilt binaries for macOS, Linux and Windows are on the [releases page](https://github.com/mpyw/babelart/releases). Each one comes for x64 and arm64.
 
+<!-- TODO(#3): restore after the first npm release
 To try it without installing:
 
 ```sh
 npx @mpyw/babelart cat.png
 ```
+-->
 
 ## Usage
 
