@@ -14,15 +14,15 @@ import (
 	"github.com/mpyw/babelart/internal/raster"
 )
 
-// Options controls the conversion. The zero value removes the background and
-// draws no outlines.
+// Options controls the conversion. The zero value removes the background,
+// draws no outlines and fills every page.
 type Options struct {
 	// KeepBackground prints the background instead of leaving it blank.
 	KeepBackground bool
 	// Invert prints light areas as dense text.
 	Invert bool
-	// Spread draws each frame across two facing pages.
-	Spread bool
+	// Layout says which pages show the frames.
+	Layout Layout
 	// Outline is the ink of outlines, from 0 (none) to 1 (darkest).
 	Outline float64
 }
@@ -38,14 +38,12 @@ const (
 	canvasH = page.Rows * cellH
 )
 
-// Convert draws one frame per turn of a page, so that turning pages plays the
-// frames in order. The subject is as large as possible and centered. All frames share one scale, position and tone
-// range, because the picture would otherwise jump and flicker between pages.
+// Convert draws the frames in order on the pages that opt.Layout selects. The
+// subject is as large as possible and centered. All frames share one scale,
+// position and tone range, because an animation would otherwise jump and
+// flicker between pages.
 func Convert(frames []image.Image, opt Options) (page.Book, error) {
-	to := rightPages
-	if opt.Spread {
-		to = spreads
-	}
+	to := placements[opt.Layout]
 	pages := to.first(len(frames)-1) + to.width
 	if pages > page.MaxPages {
 		return nil, fmt.Errorf("%d frames need %d pages, but a book has %d", len(frames), pages, page.MaxPages)
@@ -87,23 +85,38 @@ func Convert(frames []image.Image, opt Options) (page.Book, error) {
 	return book, nil
 }
 
-// placement says which pages show a frame. Every frame needs a turn of its own,
-// because facing pages are visible at the same time.
+// Layout says which pages show the frames. A wide screen shows facing pages at
+// the same time. A phone shows one page at a time.
+type Layout int
+
+const (
+	// EveryPage puts one frame on each page and leaves none blank.
+	EveryPage Layout = iota
+	// RightPages leaves left pages blank. On a wide screen, every frame gets a
+	// turn of its own and the picture stays in one place.
+	RightPages
+	// Spreads draws each frame across two facing pages. Page 1 stays blank,
+	// because no page faces it.
+	Spreads
+)
+
+var placements = [...]placement{
+	EveryPage:  {start: 0, width: 1, step: 1},
+	RightPages: {start: 0, width: 1, step: 2},
+	Spreads:    {start: 1, width: 2, step: 2},
+}
+
+// placement is the arithmetic of a Layout.
 type placement struct {
 	// start is the index of the first page with a picture.
 	start int
 	// width is the number of pages that one frame covers.
 	width int
+	// step is the number of pages from one frame to the next.
+	step int
 }
 
-var (
-	// rightPages leaves left pages blank. The picture stays in one place.
-	rightPages = placement{start: 0, width: 1}
-	// spreads leaves page 1 blank, because no page faces it.
-	spreads = placement{start: 1, width: 2}
-)
-
-func (p placement) first(frame int) int { return p.start + 2*frame }
+func (p placement) first(frame int) int { return p.start + p.step*frame }
 
 // each calls f for 0..n-1 in parallel and waits for all calls.
 func each(n int, f func(int)) {

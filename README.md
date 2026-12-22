@@ -46,8 +46,8 @@ Paste the result into the search box. `pbcopy` is for macOS.
 | Input | Result |
 | --- | --- |
 | One PNG, JPEG, WebP or BMP | One picture |
-| An animated GIF | One frame per turn of a page |
-| Several images of the same size | One image per turn of a page, in order |
+| An animated GIF | One picture per frame |
+| Several images of the same size | One picture per image, in order |
 | `-` | Reads one image from standard input |
 
 | Flag | Default | Effect |
@@ -55,7 +55,8 @@ Paste the result into the search box. `pbcopy` is for macOS.
 | `--preview` | off | Also prints the pages to standard error |
 | `--keep-background` | off | Prints the background instead of leaving it blank |
 | `--invert` | off | Prints light areas as dense text |
-| `--spread` | off | Draws across two facing pages |
+| `--right-pages` | off | Draws on right pages only and leaves left pages blank |
+| `--spread` | off | Draws each picture across two facing pages |
 | `--fill` | off | Adds blank pages up to page 410 |
 | `--outline` | `1` | Sets the darkness of outlines, from 0 (none) to 1 |
 
@@ -64,12 +65,22 @@ Paste the result into the search box. `pbcopy` is for macOS.
 
 ## Page Layout
 
-Page 1 stands alone. After that, two pages face each other. Every frame gets its own turn, so turning pages plays the animation.
+On a wide screen, page 1 stands alone. After that, two pages face each other. A phone shows one page at a time.
 
-| Layout | Page 1 | Pages 2 and 3 | Pages 4 and 5 | Most frames |
+| Layout | Page 1 | Pages 2 and 3 | Pages 4 and 5 | Most pictures |
 | --- | --- | --- | --- | --- |
-| Default | Frame 1 | Blank, frame 2 | Blank, frame 3 | 205 |
-| `--spread` | Blank | Frame 1 | Frame 2 | 204 |
+| Default | Picture 1 | Pictures 2 and 3 | Pictures 4 and 5 | 410 |
+| `--right-pages` | Picture 1 | Blank, picture 2 | Blank, picture 3 | 205 |
+| `--spread` | Blank | Picture 1 | Picture 2 | 204 |
+
+| Use | Layout |
+| --- | --- |
+| A collection of images | Default. A wide screen shows two pictures side by side |
+| An animation on a phone | Default. No blank page comes between pictures |
+| An animation on a wide screen | `--right-pages`. Each turn shows one picture in the same place |
+| One large picture on a wide screen | `--spread` |
+
+`--right-pages` and `--spread` cannot be used together.
 
 The site fills the pages after the query with random text. Use `--fill` to make them blank. The query then always has 1,312,000 characters.
 
@@ -83,7 +94,7 @@ The site fills the pages after the query with random text. Use `--fill` to make 
 | Outline | A line is added where two colors would print equally dark |
 | Characters | Each cell gets the character with the closest shape and darkness |
 
-All frames of a flipbook share one layout and one tone range. That keeps the picture from jumping between pages.
+All pictures in a book share one scale, one position and one tone range. That keeps an animation from jumping between pages.
 
 ## Limits
 

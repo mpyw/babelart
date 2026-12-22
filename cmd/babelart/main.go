@@ -17,8 +17,9 @@ import (
 )
 
 const description = `Each image is a PNG, JPEG, GIF, WebP or BMP file. Use - to read standard input.
-Every image, and every frame of an animated GIF, becomes one turn of a page.
-Turn the pages of the book to play the animation.`
+Every image, and every frame of an animated GIF, becomes one picture in the book.
+The pictures fill the pages in order. A wide screen shows two pages at a time.
+Use --right-pages to play an animation there by turning pages.`
 
 // version is set by the release build.
 var version string
@@ -43,7 +44,7 @@ func main() {
 
 func newCommand(stdin io.Reader, stdout, stderr io.Writer) *cli.Command {
 	var opt art.Options
-	var preview, fill bool
+	var preview, fill, rightPages, spread bool
 	return &cli.Command{
 		Name:        "babelart",
 		Usage:       "turn images into a search query for https://the-library.ls8h.com/",
@@ -55,7 +56,6 @@ func newCommand(stdin io.Reader, stdout, stderr io.Writer) *cli.Command {
 		ErrWriter:   stderr,
 		Flags: []cli.Flag{
 			&cli.BoolFlag{Name: "preview", Usage: "also print the pages to standard error", Destination: &preview},
-			&cli.BoolFlag{Name: "spread", Usage: "draw across two facing pages instead of right pages only", Destination: &opt.Spread},
 			&cli.BoolFlag{Name: "fill", Usage: "add blank pages up to the end of the book", Destination: &fill},
 			&cli.BoolFlag{Name: "keep-background", Usage: "print the background instead of leaving it blank", Destination: &opt.KeepBackground},
 			&cli.BoolFlag{Name: "invert", Usage: "print light areas as dense text", Destination: &opt.Invert},
@@ -69,6 +69,10 @@ func newCommand(stdin io.Reader, stdout, stderr io.Writer) *cli.Command {
 				},
 			},
 		},
+		MutuallyExclusiveFlags: []cli.MutuallyExclusiveFlags{{Flags: [][]cli.Flag{
+			{&cli.BoolFlag{Name: "right-pages", Usage: "draw on right pages only and leave left pages blank", Destination: &rightPages}},
+			{&cli.BoolFlag{Name: "spread", Usage: "draw each picture across two facing pages", Destination: &spread}},
+		}}},
 		// The default prints the help text to standard output, where it would
 		// end up in the query.
 		OnUsageError: func(_ context.Context, _ *cli.Command, err error, _ bool) error { return err },
@@ -76,6 +80,12 @@ func newCommand(stdin io.Reader, stdout, stderr io.Writer) *cli.Command {
 			names := cmd.Args().Slice()
 			if len(names) == 0 {
 				return errors.New("no image given; see babelart --help")
+			}
+			switch {
+			case rightPages:
+				opt.Layout = art.RightPages
+			case spread:
+				opt.Layout = art.Spreads
 			}
 			previewTo := io.Discard
 			if preview {
