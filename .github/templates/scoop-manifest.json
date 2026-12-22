@@ -1,0 +1,17 @@
+{
+  "version": "${VERSION}",
+  "description": "Turn images into search queries that draw them in the Library of Babel",
+  "homepage": "https://github.com/mpyw/babelart",
+  "license": "MIT",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/mpyw/babelart/releases/download/v${VERSION}/babelart_${VERSION}_windows_amd64.zip",
+      "hash": "${SHA256_WINDOWS_AMD64}"
+    },
+    "arm64": {
+      "url": "https://github.com/mpyw/babelart/releases/download/v${VERSION}/babelart_${VERSION}_windows_arm64.zip",
+      "hash": "${SHA256_WINDOWS_ARM64}"
+    }
+  },
+  "bin": "babelart.exe"
+}

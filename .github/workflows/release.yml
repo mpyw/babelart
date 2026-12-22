@@ -1,0 +1,125 @@
+name: Release
+
+run-name: "${{ inputs.check_only && 'npm check via Release' || format('Release {0}', inputs.version) }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release (e.g., v1.2.3) - tag must already exist. Leave empty with check_only."
+        required: false
+        type: string
+      check_only:
+        description: "Only check npm trusted publishing. Build and publish nothing."
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      version:
+        description: "Version to release (e.g., v1.2.3) - tag must already exist"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  id-token: write # passed down to the npm publish
+
+jobs:
+  npm-check:
+    if: inputs.check_only
+    uses: ./.github/workflows/npm-check.yml
+    permissions:
+      contents: read
+      id-token: write
+
+  # ===========================================================================
+  # Build every platform and publish the GitHub Release in one goreleaser run.
+  # The binary is pure Go (CGO_ENABLED=0), so nothing needs a native runner.
+  # ===========================================================================
+  release:
+    if: ${{ !inputs.check_only }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # goreleaser derives the version from the checked-out tag, so the full
+          # history (and its tags) has to be here.
+          ref: ${{ inputs.version }}
+          fetch-depth: 0
+
+      - name: Validate version format
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Error: Invalid version format '$VERSION'"
+            echo "Expected format: vX.Y.Z (e.g., v1.2.3)"
+            exit 1
+          fi
+          echo "Version format valid: $VERSION"
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Build and publish release
+        uses: goreleaser/goreleaser-action@v7
+        with:
+          distribution: goreleaser
+          # Pinned exactly (not "~> v2"): goreleaser 2.18.0 attests every build
+          # artifact, which fails this job. 2.17.1 is the last release before that.
+          version: "2.17.1"
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # The templates come from the tag. Without the token, the step is skipped.
+      - name: Update Homebrew formula
+        env:
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          TAG: ${{ inputs.version }}
+        run: |
+          if [[ -z "$HOMEBREW_TAP_TOKEN" ]]; then
+            echo "HOMEBREW_TAP_TOKEN not set, skipping Homebrew update"
+            exit 0
+          fi
+          .github/scripts/render-manifests.sh "${TAG#v}" dist/checksums.txt manifests
+          git clone "https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/mpyw/homebrew-tap.git"
+          mkdir -p homebrew-tap/Formula
+          cp manifests/babelart.rb homebrew-tap/Formula/
+          cd homebrew-tap
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add Formula/babelart.rb
+          git commit -m "Update babelart to ${TAG#v}"
+          git push
+
+      - name: Update Scoop manifest
+        env:
+          SCOOP_BUCKET_TOKEN: ${{ secrets.SCOOP_BUCKET_TOKEN }}
+          TAG: ${{ inputs.version }}
+        run: |
+          if [[ -z "$SCOOP_BUCKET_TOKEN" ]]; then
+            echo "SCOOP_BUCKET_TOKEN not set, skipping Scoop update"
+            exit 0
+          fi
+          .github/scripts/render-manifests.sh "${TAG#v}" dist/checksums.txt manifests
+          git clone "https://x-access-token:${SCOOP_BUCKET_TOKEN}@github.com/mpyw/scoop-bucket.git"
+          cp manifests/babelart.json scoop-bucket/
+          cd scoop-bucket
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add babelart.json
+          git commit -m "Update babelart to ${TAG#v}"
+          git push
+
+  npm:
+    needs: [release]
+    uses: ./.github/workflows/release-npm.yml
+    with:
+      version: ${{ inputs.version }}
+    permissions:
+      contents: read
+      id-token: write

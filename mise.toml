@@ -1,0 +1,33 @@
+# Pins the tools so that every checkout runs the same ones.
+[tools]
+go = "1.27.3"
+golangci-lint = "2.15.0"
+"github:mpyw/declscope" = "0.28.0"
+# 2.18.0 attests every build artifact, which fails the release job.
+goreleaser = "2.17.1"
+node = "22"
+
+[tasks.build]
+description = "Build the CLI binary into bin/"
+run = "go build -o bin/babelart ./cmd/babelart"
+
+[tasks.test]
+description = "Run the tests"
+run = "go test -race ./..."
+
+[tasks.test-npm]
+description = "Test the npm launcher"
+run = "node --test"
+dir = ".github/npm/babelart"
+
+[tasks.lint]
+description = "Run golangci-lint"
+run = "golangci-lint run ./..."
+
+[tasks.declscope]
+description = "Check that every namespace crossing is stated in the source"
+run = "declscope ./..."
+
+[tasks.all]
+description = "Run every check and build"
+depends = ["lint", "declscope", "test", "test-npm", "build"]

@@ -1,0 +1,9 @@
+# Prebuilt binaries are fetched from GitHub Releases into the platform packages
+# at publish time (see .github/workflows/release.yml). Never commit them.
+*/bin/babelart
+*/bin/babelart.exe
+# ...but the main package's launcher shim IS committed.
+!/babelart/bin/babelart
+
+# LICENSE is copied into each package at publish time.
+*/LICENSE

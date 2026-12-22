@@ -1,0 +1,49 @@
+{
+  "name": "@mpyw/babelart",
+  "version": "0.0.0",
+  "description": "Turn images into search queries that draw them in the Library of Babel",
+  "license": "MIT",
+  "author": "mpyw",
+  "homepage": "https://github.com/mpyw/babelart#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mpyw/babelart.git",
+    "directory": ".github/npm/babelart"
+  },
+  "bugs": {
+    "url": "https://github.com/mpyw/babelart/issues"
+  },
+  "keywords": [
+    "ascii-art",
+    "library-of-babel",
+    "image",
+    "gif",
+    "flipbook",
+    "cli"
+  ],
+  "type": "module",
+  "bin": {
+    "babelart": "bin/babelart"
+  },
+  "files": [
+    "bin/babelart",
+    "lib/resolve.mjs",
+    "install.mjs",
+    "README.md"
+  ],
+  "scripts": {
+    "postinstall": "node install.mjs",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "optionalDependencies": {
+    "@mpyw/babelart-darwin-arm64": "0.0.0",
+    "@mpyw/babelart-darwin-x64": "0.0.0",
+    "@mpyw/babelart-linux-arm64": "0.0.0",
+    "@mpyw/babelart-linux-x64": "0.0.0",
+    "@mpyw/babelart-win32-arm64": "0.0.0",
+    "@mpyw/babelart-win32-x64": "0.0.0"
+  }
+}

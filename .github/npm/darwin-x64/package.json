@@ -1,0 +1,22 @@
+{
+  "name": "@mpyw/babelart-darwin-x64",
+  "version": "0.0.0",
+  "description": "Prebuilt babelart binary for macOS (Intel)",
+  "license": "MIT",
+  "author": "mpyw",
+  "homepage": "https://github.com/mpyw/babelart#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mpyw/babelart.git",
+    "directory": ".github/npm/darwin-x64"
+  },
+  "os": [
+    "darwin"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "files": [
+    "bin/babelart"
+  ]
+}
