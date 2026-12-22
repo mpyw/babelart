@@ -54,8 +54,8 @@ func bounds(p page.Page) image.Rectangle {
 func TestQueryFitsTheSite(t *testing.T) {
 	d := disc(100, 100, 50, color.Black, color.White)
 	q := convert(t, art.Options{}, d, d).Query(false)
-	if len(q) != 9600 {
-		t.Errorf("length = %d, want 9600", len(q))
+	if len(q) != 6400 {
+		t.Errorf("length = %d, want 6400", len(q))
 	}
 	if rest := strings.Trim(q, "abcdefghijklmnopqrstuvwxyz ,.:"); rest != "" {
 		t.Errorf("query has characters outside the alphabet: %q", rest)
@@ -63,7 +63,7 @@ func TestQueryFitsTheSite(t *testing.T) {
 	if q[0] == ' ' || q[len(q)-1] == ' ' {
 		t.Error("query starts or ends with a space, which a search box may trim")
 	}
-	if q[3199] != ' ' || q[6400] != ' ' {
+	if q[3199] != ' ' || q[3200] != ' ' {
 		t.Error("only the ends of the query should be pinned")
 	}
 }
@@ -152,7 +152,7 @@ func TestFramesShareOnePosition(t *testing.T) {
 		disc(50, 100, 30, color.Black, color.White),
 		disc(150, 100, 30, color.Black, color.White),
 	)
-	left, right := bounds(book[0]), bounds(book[2])
+	left, right := bounds(book[0]), bounds(book[1])
 	if left.Max.X > right.Min.X {
 		t.Errorf("movement was lost: %v then %v", left, right)
 	}
@@ -161,15 +161,16 @@ func TestFramesShareOnePosition(t *testing.T) {
 	}
 }
 
-func TestEveryFrameGetsItsOwnTurn(t *testing.T) {
+func TestLayoutSelectsThePages(t *testing.T) {
 	// The book opens as 1] [2 3] [4 5].
 	d := disc(100, 100, 50, color.Black, color.White)
 	for name, tt := range map[string]struct {
 		opt     art.Options
 		printed []bool
 	}{
-		"right pages": {art.Options{}, []bool{true, false, true, false, true}},
-		"spreads":     {art.Options{Spread: true}, []bool{false, true, true, true, true, true, true}},
+		"every page":  {art.Options{}, []bool{true, true, true}},
+		"right pages": {art.Options{Layout: art.RightPages}, []bool{true, false, true, false, true}},
+		"spreads":     {art.Options{Layout: art.Spreads}, []bool{false, true, true, true, true, true, true}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			book := convert(t, tt.opt, d, d, d)
@@ -186,7 +187,7 @@ func TestEveryFrameGetsItsOwnTurn(t *testing.T) {
 }
 
 func TestSpreadJoinsAtTheFold(t *testing.T) {
-	book := convert(t, art.Options{Spread: true}, disc(60, 100, 40, color.Black, color.White))
+	book := convert(t, art.Options{Layout: art.Spreads}, disc(60, 100, 40, color.Black, color.White))
 	left, right := bounds(book[1]), bounds(book[2])
 	if left.Max.X != page.Cols || right.Min.X != 0 {
 		t.Errorf("picture does not reach the fold: %v and %v", left, right)
@@ -205,8 +206,17 @@ func TestErrors(t *testing.T) {
 	if _, err := art.Convert([]image.Image{blank, small}, art.Options{}); err == nil {
 		t.Error("frames of different sizes were accepted")
 	}
-	if _, err := art.Convert(make([]image.Image, 206), art.Options{}); err == nil {
-		t.Error("more frames than pages were accepted")
+	for layout, most := range map[art.Layout]int{art.EveryPage: 410, art.RightPages: 205, art.Spreads: 204} {
+		frames := make([]image.Image, most+1)
+		for i := range frames {
+			frames[i] = blank
+		}
+		if _, err := art.Convert(frames[:most], art.Options{Layout: layout}); !errors.Is(err, art.ErrEmpty) {
+			t.Errorf("layout %d: %d frames: err = %v, want them to fit", layout, most, err)
+		}
+		if _, err := art.Convert(frames, art.Options{Layout: layout}); err == nil || errors.Is(err, art.ErrEmpty) {
+			t.Errorf("layout %d: %d frames: err = %v, want too many", layout, most+1, err)
+		}
 	}
 }
 

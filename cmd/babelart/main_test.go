@@ -62,15 +62,15 @@ func TestAnimatedGIF(t *testing.T) {
 				t.Fatal(err)
 			}
 			q := out.String()
-			if len(q) != 3*3200 {
-				t.Fatalf("length = %d, want 9600", len(q))
+			if len(q) != 2*3200 {
+				t.Fatalf("length = %d, want 6400", len(q))
 			}
-			row := q[2*3200+20*80:][:80]
+			row := q[3200+20*80:][:80]
 			if got := row[5] != ' '; got != tt.keepsBar {
-				t.Errorf("left bar on page 3 = %v, want %v: %q", got, tt.keepsBar, row)
+				t.Errorf("left bar on page 2 = %v, want %v: %q", got, tt.keepsBar, row)
 			}
 			if row[75] == ' ' {
-				t.Errorf("right bar is missing on page 3: %q", row)
+				t.Errorf("right bar is missing on page 2: %q", row)
 			}
 		})
 	}
@@ -88,11 +88,23 @@ func TestFillAddsBlankPages(t *testing.T) {
 	if len(q) != 410*3200 {
 		t.Fatalf("length = %d, want a full book of 1312000", len(q))
 	}
-	if rest := strings.TrimSpace(q[3*3200 : len(q)-1]); rest != "" {
+	if rest := strings.TrimSpace(q[2*3200 : len(q)-1]); rest != "" {
 		t.Errorf("added pages are not blank: %.80q", rest)
 	}
-	if n := 3*3200 - 1; q[:n] != plain.String()[:n] {
+	if n := 2*3200 - 1; q[:n] != plain.String()[:n] {
 		t.Error("--fill changed the pages of the animation")
+	}
+}
+
+func TestLayoutFlags(t *testing.T) {
+	for flag, pages := range map[string]int{"--right-pages": 3, "--spread": 5} {
+		var out bytes.Buffer
+		if err := run(t, []string{flag, "-"}, partialGIF(t, gif.DisposalNone), &out, io.Discard); err != nil {
+			t.Fatal(err)
+		}
+		if out.Len() != pages*3200 {
+			t.Errorf("%s: length = %d, want %d pages", flag, out.Len(), pages)
+		}
 	}
 }
 
@@ -118,8 +130,8 @@ func TestPreviewStaysOutOfTheQuery(t *testing.T) {
 	if strings.Contains(out.String(), "\n") {
 		t.Error("query has a line break")
 	}
-	if n := strings.Count(preview.String(), "\n"); n != 3*41 {
-		t.Errorf("preview has %d lines, want 123", n)
+	if n := strings.Count(preview.String(), "\n"); n != 2*41 {
+		t.Errorf("preview has %d lines, want 82", n)
 	}
 }
 
@@ -175,6 +187,7 @@ func TestBadInputLeavesTheQueryEmpty(t *testing.T) {
 		"unknown flag":    {"--nope", "-"},
 		"outline too big": {"--outline", "2", "-"},
 		"outline NaN":     {"--outline", "NaN", "-"},
+		"two layouts":     {"--right-pages", "--spread", "-"},
 		"not an image":    {"-"},
 		"missing file":    {"testdata/missing.png"},
 	} {
@@ -243,8 +256,8 @@ func TestSeveralFiles(t *testing.T) {
 	if err := run(t, []string{"--keep-background", a, b}, nil, &out, io.Discard); err != nil {
 		t.Fatal(err)
 	}
-	if q := out.String(); q[20*80+40] == ' ' || q[2*3200+20*80+40] == ' ' {
-		t.Error("the two pictures should be on pages 1 and 3")
+	if q := out.String(); q[20*80+40] == ' ' || q[3200+20*80+40] == ' ' {
+		t.Error("the two pictures should be on pages 1 and 2")
 	}
 	if err := run(t, []string{"--keep-background", a, small}, nil, io.Discard, io.Discard); err == nil {
 		t.Error("pictures of different sizes were accepted")
